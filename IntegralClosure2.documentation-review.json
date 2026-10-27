@@ -1,0 +1,704 @@
+{
+ "package": "IntegralClosure2 — documentation follow-up",
+ "snapshot": "Version 1.12; IntegralClosure2.m2 at repository HEAD b0e59800e11b090c82a270d1e36715c51eb13654; reviewed after the general package audit",
+ "executed": true,
+ "execution_note": "Built HTML documentation and reran all 20 documentation example groups in a temporary InstallPrefix using M2 1.26.06 and IgnoreExampleErrors=>true to collect failures: 19 groups completed, integralClosure(Ring,Ring) failed. Inspected generated HTML text for canonicalIdeal, idealizer, and icFractions. Ran focused examples for the ringFromFractions module hypothesis, Huneke predicate, imperfect-field isNormal, idealizer Usage, makeS2 null, icFracP Boolean Verbosity, expression-valued fractions, the S2 definition, and the ideal-overload Limit effect. Package source was not changed.",
+ "passes": {
+  "required": [
+   "R1",
+   "R2",
+   "R3",
+   "R4",
+   "R5"
+  ],
+  "important": [
+   "I1",
+   "I2",
+   "I3",
+   "I5"
+  ],
+  "optional": [
+   "O3"
+  ],
+  "skipped": {
+   "I4": "No new external-tool audit; scope narrowed to documentation.",
+   "I6": "No independent-agent review in this documentation follow-up."
+  }
+ },
+ "summary": "The documentation needs mathematical and API-contract corrections before copyediting. The strongest new findings are an insufficient module-spanning hypothesis for ringFromFractions, the wrong quasi-homogeneity predicate, an imprecise S2 characterization, and missing coefficient-field restrictions on isNormal. Return types, optional arguments, missing public pages, and cache/partial-result behavior also need reconciliation. Most executable example groups run, but that does not test Usage lines or the mathematical claims in prose.",
+ "findings": [
+  {
+   "id": "D01",
+   "severity": 2,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "State module-spanning hypotheses for ringFromFractions, not just algebra generation",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2339,
+     "end_line": 2347,
+     "quote_start": 2339,
+     "quote_end": 2346,
+     "excerpt": "    H:Matrix\n      a one row matrix over a ring $R$\n    f:RingElement\n    Variable => Symbol\n      name of symbol used for new variables\n    Index => ZZ\n      the starting index for new variables\n    Verbosity => ZZ"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2354,
+     "end_line": 2357,
+     "excerpt": "     Serious restriction: It is assumed that this ring R[1/f H] is an endomorphism ring\n     of an ideal in $R$.  This means that the Groebner basis, in a product order,\n     will have lead terms all quadratic monomials in the new variables,\n     together with other elements which are degree 0 or 1 in the new variables."
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 679,
+     "end_line": 683,
+     "excerpt": "    tails := (symmetricPower(2,H) // f) // Hf;\n    --3/4/26: if Hom(I,I) = R[a/f,1] then a^2/f^2 = c(a/f)+d, so a^2 = caf+df^2;\n    --so (symmetricPower(2,H) // f)  = ca+df, and ca+df //Hf = (c,d).\n    tails = RtoB tails;\n    quads := matrix(B, entries (symmetricPower(2,varsB) - XX * tails));"
+    }
+   ],
+   "what_happens": "The page says that R[H/f] must be an endomorphism ring. That is insufficient for the implementation: the R-module spanned by 1 and the supplied fractions must already be closed under multiplication. The quadratic-relation calculation silently assumes this stronger condition. The page also omits that f must be a nonzerodivisor and that the presentation must be flattened.",
+   "why_it_matters": "For R=QQ[x,y]/(y^3-x^4), the fraction y/x generates its normalization QQ[t] as an algebra, and that normalization is the endomorphism ring of the conductor (x^2,xy,y^2). But ringFromFractions(matrix{{y}},x) returns relations including w^2=0; evaluation at the claimed fractions is not well-defined.",
+   "confirm_or_fix": "Write explicitly: R is a flattened affine ring over a field; f is a nonzerodivisor in R; H has one row over R; and R+sum_i R(H_i/f) is the intended finite extension ring. Equivalently, require H_i H_j to lie in f*(f,H_1,...,H_n). Give an example contrasting algebra generators with module generators. Execution confirmed failure with H={y},f=x and success with H={xy,y^2},f=x^2. Add validation as an implementation follow-up rather than treating documentation alone as sufficient protection.",
+   "repro": "needsPackage \"IntegralClosure2\"\nR = QQ[x,y]/(y^3-x^4);\nK = frac R;\nimages = {promote(R_1,K)/promote(R_0,K),promote(R_0,K),promote(R_1,K)};\nF = ringFromFractions(matrix{{R_1}},R_0);\nprint isWellDefined map(K,target F,images) -- false",
+   "also_at": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 638,
+     "end_line": 650
+    }
+   ]
+  },
+  {
+   "id": "D02",
+   "severity": 2,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Correct the Huneke page’s quasi-homogeneity membership test",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2430,
+     "end_line": 2436,
+     "excerpt": "     Theorem (Saito): If R is a formal power series ring over a field of char 0, \n     and f \\in R is a power series with an isolated singularity,\n     then f\\in j(f), the Jacobian ideal iff f becomes\n     quasi-homogeneous after a change of variables. \n     \n     This can be tested over an affine ring by testing f % (j(f)+ideal vars S).\n     If the result is 0 we call f crypto-quasi-homogeneous."
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 942,
+     "end_line": 948,
+     "excerpt": "testHunekeQuestion RingElement := Boolean => f -> (\n    R := ring f;\n    mm := ideal vars R;\n    j := ideal jacobian f;\n    if f % (j+mm*f) == 0 then (\n\t<< \"power series is crypto-quasi-homogeneous\"<<flush<<endl;\n\treturn \"yes\");"
+    }
+   ],
+   "what_happens": "The prose proposes testing f modulo j(f)+m, where m is the ideal of variables (and uses an undefined name S). For every f with zero constant term, membership in m makes this test automatically succeed. The implementation instead tests f modulo j(f)+m*f.",
+   "why_it_matters": "Following the documented mathematical recipe declares the page’s explicitly non-quasi-homogeneous plane-curve example to be quasi-homogeneous.",
+   "confirm_or_fix": "Replace the recipe with explicit definitions R=ring f, m=ideal vars R, J=ideal jacobian f, followed by f % (J+m*f)==0. Explain the localization/completion at the origin and the characteristic-zero/isolated-singularity hypotheses. Also resolve the existing String/null versus Boolean return-contract defect from the first review. Execution on the page’s polynomial gave true for the printed recipe and false for the implemented one.",
+   "repro": "needsPackage \"IntegralClosure2\"\nR = QQ[x,y];\nf = y^4-2*x^3*y^2-4*x^5*y+x^6-x^7;\nJ = ideal jacobian f; m = ideal vars R;\nprint(f % (J+m)==0, f % (J+m*f)==0) -- (true,false)",
+   "also_at": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2422,
+     "end_line": 2425
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2455,
+     "end_line": 2460
+    }
+   ]
+  },
+  {
+   "id": "D03",
+   "severity": 2,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Replace the stated S2 characterization with the local depth condition",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2385,
+     "end_line": 2390,
+     "excerpt": "   Text\n     A ring $S$ satisfies Serre's S2 condition if every codimension 1 ideal\n     contains a nonzerodivisor and every principal ideal generated by a nonzerodivisor\n     is equidimensional of codimension one.  If $R$ is an affine reduced ring, \n     then there is a unique smallest extension $R\\subset S\\subset {\\rm frac}(R)$ satisfying S2, \n     and $S$ is finite as an $R$-module."
+    }
+   ],
+   "what_happens": "The page uses equidimensionality of principal quotients where the depth criterion needs exclusion of embedded associated primes. Equidimensionality of minimal components alone does not exclude those primes.",
+   "why_it_matters": "Readers can apply the stated test to a reduced equidimensional ring that fails S2. For two affine planes meeting at the origin, the ring has dimension 2 and depth 1; a regular hyperplane section has two equal-dimensional minimal components plus an embedded origin.",
+   "confirm_or_fix": "Use the unambiguous definition depth R_p >= min(2,dim R_p) for every prime p. If retaining the principal-ideal characterization under appropriate hypotheses, say unmixed and explain the distinction from equidimensional. Executed the two-plane example: dimension 2, depth 1; a+c is a nonzerodivisor, and its quotient has two height-one minimal primes plus an embedded maximal prime.",
+   "repro": "needsPackage \"IntegralClosure2\"\nS = QQ[a,b,c,d];\nR = S/intersect(ideal(a,b),ideal(c,d));\nf = R_0+R_2;\nprint(dim R,dim S-pdim(S^1/ideal R));\nprint(ideal(0_R):f==0);\nprint associatedPrimes ideal f;\nprint minimalPrimes ideal f"
+  },
+  {
+   "id": "D04",
+   "severity": 2,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Qualify isNormal’s Jacobian criterion by its coefficient-field hypotheses",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1567,
+     "end_line": 1578,
+     "quote_start": 1567,
+     "quote_end": 1574,
+     "excerpt": "  Inputs\n    R:Ring\n      a reduced equidimensional ring\n  Outputs\n    :Boolean\n      whether {\\tt R} is normal, that is, whether it satisfies\n      Serre's conditions S2 and R1\n  Description"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 725,
+     "end_line": 728,
+     "excerpt": "\t  Jac := minors(n,jacobian R);\n\t  d := dim Jac;\n\t  if d < 0 then d = -infinity;\n\t  dim R - d >=2)"
+    }
+   ],
+   "what_happens": "The Inputs section allows a reduced equidimensional ring without a base-field restriction, while the code uses the Jacobian criterion to test R1. Over an imperfect field, regularity/normality and smoothness can differ.",
+   "why_it_matters": "The normal field F_2(t)[x]/(x^2-t) satisfies the written reduced/equidimensional contract, yet isNormal returns false.",
+   "confirm_or_fix": "State a supported sufficient domain, such as affine reduced equidimensional algebras over a perfect field, unless the implementation is extended. Explain that the current Jacobian test does not cover arbitrary imperfect coefficient fields. Add the inseparable field as a documented limitation and regression for any future generalization.",
+   "repro": "needsPackage \"IntegralClosure2\"\nk = frac(ZZ/2[t]);\nR = k[x]/(x^2-t);\nprint isNormal R -- false, although R is a field"
+  },
+  {
+   "id": "D05",
+   "severity": 2,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Reconcile the contradictory normalization domain and characteristic caveats",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1540,
+     "end_line": 1545,
+     "excerpt": "      If the characteristic is positive, yet small compared to the degree, but the\n      fraction ring is still separable over a subring, then use\n      @TO icFracP@, which is an implementation of an algorithm due to\n      Leonard-Pellikaan, and modified by Singh-Swanson (see arXiv:0901.0871).\n      However, the interface to this routine is likely to change in future\n      releases to more closely match the functions above."
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1653,
+     "end_line": 1659,
+     "excerpt": "    This function requires that the degree of the field extension \n    (over a pure transcendental subfield) be greater \n    than the characteristic of the base field.  If not, use @TO icFracP@.\n    This function requires that the ring be finitely generated over a ring.  If not (e.g. \n    if it is f.g. over the integers), then the result is integral, but not necessarily \n    the entire integral closure. Finally, if the ring is not a domain, then\n    the answers will often be incorrect, or an obscure error will occur."
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1671,
+     "end_line": 1678,
+     "excerpt": "    compute the integral closure (normalization) of an affine reduced ring over a base ring\n  Usage\n    R' = integralClosure(R, A)\n  Inputs\n    R:Ring\n      a quotient of a polynomial ring ultimately over a field\n    A:Ring\n      a base ring of $R$ (one of its coefficient rings)"
+    }
+   ],
+   "what_happens": "The overview recommends icFracP when characteristic is small compared with degree, but the ring page says integralClosure requires degree greater than characteristic, pointing toward the same regime. The next sentence says finitely generated over a ring, then excludes integers, themselves a ring. The two-ring headline promises a reduced ring while its linked caveat requires a domain.",
+   "why_it_matters": "These contradictory statements prevent a user from selecting a supported algorithm and input domain. Existing implementation failures on reduced reducible icFracP inputs further require a clear current-support statement.",
+   "confirm_or_fix": "Replace the paragraphs with one consistent domain table covering integralClosure(R), integralClosure(R,A), isNormal, and icFracP: domain versus reduced/equidimensional input; coefficient field; separability; and whether ZZ is supported. Correct ring to field where intended. Re-derive any degree/characteristic threshold for the current algorithm rather than mechanically reversing the inequality. Mark current limitations honestly while retaining implementation fixes as required work.",
+   "also_at": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1634,
+     "end_line": 1641
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2471,
+     "end_line": 2495
+    }
+   ]
+  },
+  {
+   "id": "D06",
+   "severity": 2,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Correct idealizer’s Usage and distinguish its strategy-dependent target",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2117,
+     "end_line": 2128,
+     "quote_start": 2117,
+     "quote_end": 2124,
+     "excerpt": "    compute Hom(I,I) as a quotient ring\n  Usage\n    (F,G) = idealizer(I,f)\n  Inputs\n    I:Ideal\n      whose endomorphism ring we'll compute\n    f:RingElement\n      a nonzerodivisor in $I$"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2131,
+     "end_line": 2138,
+     "excerpt": "  Outputs\n    F:RingMap\n      The inclusion map from $R$ into $S = Hom_R(I,I)$\n  Description\n   Text\n     The idealizer of $I$, computed as target F, \n     is the largest subring of the fraction field of ring I in which $I$ is\n     still an ideal.  Note that this is NOT the common use of the term"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 586,
+     "end_line": 595,
+     "quote_start": 586,
+     "quote_end": 593,
+     "excerpt": "     (H, f) := if member(Vasconcelos, opts.Strategy) then (\n                    vasconcelos (J,g))\n                 else \n                    endomorphisms (J,g);\n     \n     if opts.Verbosity >= 5 then << \"endomorphism fractions:\" << netList prepend(f,flatten entries H) << endl;\n     if H == 0 then \n         id_R -- in this case R is isomorphic to Hom(J,J)"
+    }
+   ],
+   "what_happens": "Usage assigns (F,G), but the method returns a single RingMap F. Variable and Index are listed as positional inputs instead of options. The output description always says Hom(I,I), although Strategy=>{Vasconcelos} computes the other endomorphism ring described in the code.",
+   "why_it_matters": "The copied Usage fails, and the strategy’s mathematical output is misidentified.",
+   "confirm_or_fix": "Change Usage to F=idealizer(I,f), followed by S=target F; write Variable=>... and Index=>... in Inputs. Explain the default End_R(I), the Vasconcelos target, and how to obtain fractions via a supported icFractions(F,Denominator=>...) call. Executed the two-result assignment and confirmed that it fails.",
+   "repro": "needsPackage \"IntegralClosure2\"\nR = QQ[x,y]/(y^3-x^7); I = ideal(x^2,y^2);\n(F,G) = idealizer(I,x^2)",
+   "also_at": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 574,
+     "end_line": 580
+    }
+   ]
+  },
+  {
+   "id": "D07",
+   "severity": 2,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Document makeS2’s null result and probabilistic failure handling",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2381,
+     "end_line": 2383,
+     "excerpt": "  Outputs\n    F:RingMap\n      $R \\rightarrow S$, where $S$ is the so-called S2-ification of $R$"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2405,
+     "end_line": 2408,
+     "excerpt": "  Caveat\n     Assumes that first element of canonicalIdeal R is a nonzerodivisor; else returns error.\n     The return value of this function has changed in M2 version 1.26.05\n     from a sequence of two ring maps, to a single ring map."
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1211,
+     "end_line": 1218,
+     "excerpt": "     w := canonicalIdeal R;\n     if w === null then return null; -- 3/20/26: when does this happen?\n     if ideal(0_R):w_0 == 0 then (\n         result := idealizer(w,w_0,Variable=>makeVariable opts);\n         return result;\n         )\n     else (\n\t  return null;"
+    }
+   ],
+   "what_happens": "The page declares a RingMap and says a zerodivisor first generator causes an error. The implementation can return null both when finding a canonical ideal fails and when its chosen first generator is a zerodivisor.",
+   "why_it_matters": "A caller who follows the example and immediately evaluates target F can fail on valid reduced equidimensional input. Random division-by-zero failures from the first review are a separate implementation defect.",
+   "confirm_or_fix": "Declare RingMap or null, explain what null means, and show checking F===null before accessing target F. Document the probabilistic canonical-ideal step, supported hypotheses, and fallback choices. Executed QQ[a,b,c]/(ab,ac,bc) with seed 0 and obtained null.",
+   "repro": "needsPackage \"IntegralClosure2\"\nR = QQ[a,b,c]/(a*b,a*c,b*c);\nsetRandomSeed 0\nprint(makeS2 R === null) -- true"
+  },
+  {
+   "id": "D08",
+   "severity": 2,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Replace the invalid Boolean Verbosity recipe and make D,N correspondence explicit",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2614,
+     "end_line": 2624,
+     "quote_start": 2614,
+     "quote_end": 2621,
+     "excerpt": "     seeking.  The other two input elements,\n     a non-zerodivisor conductor element \", TT \"D\",\n     \" and the number of steps \", TT \"N\", \n     \" are the pieces of information obtained from \",\n     TT \"icFracP(R, Verbosity => true)\",\n     \".  (See the Singh--Swanson paper, An algorithm for computing\n     the integral closure, Remark 1.4.)\",\n     EXAMPLE {"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2583,
+     "end_line": 2585,
+     "excerpt": "     Headline => \"Prints out the conductor element and\n           the number of intermediate modules it computed.\",\n     Usage => \"icFracP(R, Verbosity => ZZ)\","
+    }
+   ],
+   "what_happens": "The icPIdeal prose instructs users to call icFracP(R,Verbosity=>true), although Verbosity is numeric and the implementation compares it with 0. The Usage also uses the type name ZZ as though it were an actual option value. Its example then hardcodes D and N without explaining their correspondence to the preceding run.",
+   "why_it_matters": "The prose recipe fails when copied. Using a step count from a different denominator does not express the icPIdeal contract described by the page.",
+   "confirm_or_fix": "Use Verbosity=>1 throughout. Define D explicitly, call icFracP(R,ConductorElement=>D,Verbosity=>1), and explain how the displayed count supplies a sufficient N for that same D; avoid claiming it is a minimal count until the counter convention is settled. Add types RingElement, RingElement, ZZ and Ideal to icPIdeal’s Inputs/Outputs. Executed the Boolean form over ZZ/3[x]; it raises an error.",
+   "repro": "needsPackage \"IntegralClosure2\"\nR = ZZ/3[x];\nicFracP(R,Verbosity=>true)",
+   "also_at": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2604,
+     "end_line": 2611
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 803,
+     "end_line": 815
+    }
+   ]
+  },
+  {
+   "id": "D09",
+   "severity": 2,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Make option documentation match current implementation and cache behavior",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1754,
+     "end_line": 1765,
+     "quote_start": 1754,
+     "quote_end": 1761,
+     "excerpt": "     Consider the cuspidal cubic, and three different possibilities for {\\tt Keep}.\n   Example\n     R = QQ[x,y]/ideal(x^3-y^2);\n     R' = integralClosure(R, Variable => symbol t)\n     trim ideal R'\n   Example\n     R = QQ[x,y]/ideal(x^3-y^2);\n     R' = integralClosure(R, Variable => symbol t, Keep => {x})"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1858,
+     "end_line": 1865,
+     "excerpt": "     {\\tt RadicalCodim1} chooses an alternate, often much faster, sometimes much slower,\n     algorithm for computing the radical of ideals.  This will often produce a different\n     presentation for the integral closure. {\\tt Radical} chooses yet another such algorithm.\n     \n     {\\tt AllCodimensions} tells the algorithm to bypass the computation of the\n     S2-ification, but in each iteration of the algorithm, use the radical of\n     the extended Jacobian ideal from the previous step, instead of using only the\n     codimension 1 components of that.  This is useful when for some reason the"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1806,
+     "end_line": 1815,
+     "quote_start": 1806,
+     "quote_end": 1813,
+     "excerpt": "     The integral closure algorithm proceeds by finding a suitable ideal $J$,\n     and then computing $Hom_R(J,J)$, and repeating these steps.  This\n     optional argument limits the number of such steps to perform.\n     \n     The result is an integral extension, but is not necessarily integrally closed.\n   Example\n     R = QQ[x,y,z]/ideal(x^6-z^6-y^2*z^4-z^3);\n     R' = integralClosure(R, Variable => symbol t, Limit => 2)"
+    }
+   ],
+   "what_happens": "Keep and several Strategy choices are described as working but are currently ignored, as verified in the first review. Limit’s page explains partial answers but omits that the current cache makes later unlimited calls reuse them. It also does not explain that subsequent calls with changed options may return a cached result immediately.",
+   "why_it_matters": "Users can believe they selected an algorithm, simplified a presentation, or completed a partial normalization when none of those actions occurred.",
+   "confirm_or_fix": "Repair the implementation, then document the actual option/default table and cache semantics. Until repaired, label the affected options/paths as known limitations. Add a limited-then-unlimited example with an asserted normality check and examples asserting presentation changes under Keep. Explain the opposite approximation directions: limited integralClosure builds an integral subring, whereas limited icFracP supplies an outer module approximation subject to its denominator hypothesis.",
+   "also_at": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 263,
+     "end_line": 263
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 284,
+     "end_line": 288
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1875,
+     "end_line": 1882
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2534,
+     "end_line": 2538
+    }
+   ]
+  },
+  {
+   "id": "D10",
+   "severity": 2,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Do not describe Limit as unused for ideal normalization",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2065,
+     "end_line": 2076,
+     "quote_start": 2065,
+     "quote_end": 2072,
+     "excerpt": "    d:ZZ\n      optional, default value 1\n    Keep => List\n      unused\n    Limit => ZZ\n      unused\n    Variable => Symbol\n      symbol used for new variables"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2100,
+     "end_line": 2103,
+     "excerpt": "    It is usually much faster to use {\\tt integralClosure(J,d)}\n    rather than {\\tt integralClosure(J^d)}.\n    Also, the element {\\tt f} (or the first generator of {\\tt J}, if {\\tt f} is not given)\n    must be a nonzero divisor in the ring. This is not checked."
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 889,
+     "end_line": 895,
+     "excerpt": "    Reesi := (flattenRing reesAlgebra(I,a,Variable => z))_0;\n    Rbar := integralClosure(Reesi, opts, Variable => w);\n    psi := map(Rbar,S,DegreeMap =>d->prepend(0,d));\n    zIdeal := ideal(map(Rbar,Reesi))((vars Reesi)_{0..numgens I -1});\n    zIdealD := module zIdeal^D;\n    LD := prepend(D,toList(degreeLength S:null));\n    degD := image basisOfDegreeD(LD,Rbar); --all gens of first-degree D."
+    }
+   ],
+   "what_happens": "The ideal-overload page labels Limit unused, but the option table is forwarded to normalization of the Rees algebra. It also says the nonzerodivisor condition is not checked, although the implementation checks it. The allowed range of d is not stated. Executed J=(x^4,y^4) in QQ[x,y]: Limit=>1 gives (x^4,y^4,x^3*y^3), whereas the unlimited call gives (x,y)^4.",
+   "why_it_matters": "A user can pass a supposedly irrelevant finite limit and actually truncate the computation that is supposed to determine the integral closure of J^d.",
+   "confirm_or_fix": "Settle the intended contract first: reject/ignore finite Limit for exact ideal closure, or describe a rigorously defined partial-result mode. Then document it accurately. State d>=0 if that is the supported domain, explain the zeroth-power case, and correct the statement about nonzerodivisor validation. The concrete discrepancy above confirms that this is an observable mathematical-output difference, not just a forwarding concern.",
+   "also_at": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 912,
+     "end_line": 927
+    }
+   ],
+   "repro": "needsPackage \"IntegralClosure2\"\nS = QQ[x,y]; J = ideal(x^4,y^4);\nA = integralClosure(J,Limit=>1);\nB = integralClosure J;\nprint(A,B,A==B) -- different ideals; false"
+  },
+  {
+   "id": "D11",
+   "severity": 3,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Rewrite icFractions around its current options, expression output, and additional generators",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2248,
+     "end_line": 2259,
+     "quote_start": 2248,
+     "quote_end": 2255,
+     "excerpt": "     If the integral closure of {\\tt R} has not yet been computed, \n     that computation is performed first.  No extra computation\n     is then involved to find the fractions.\n   Example\n     R = QQ[x,y,z]/ideal(x^6-z^6-y^2*z^4);\n     icFractions R\n     R' = integralClosure R\n     gens R'"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2266,
+     "end_line": 2269,
+     "excerpt": "     (b)\n     If you want to control the computation of the integral closure via optional\n     arguments, then make sure you call @TO (integralClosure,Ring)@ first, since\n     {\\tt icFractions} does not have optional arguments."
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 755,
+     "end_line": 758,
+     "excerpt": "icFractions = method(Options => {\n        Denominator => null, -- if not null, should be a ring element in the radical of the conductor\n        Module => false} -- if true, all module generators, otherwise all ring generators.\n    )"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1385,
+     "end_line": 1393,
+     "quote_start": 1385,
+     "quote_end": 1392,
+     "excerpt": "    gensOverR := if opts#Module then\n                     drop(flatten entries ((pushFwd F)_1), 1) -- remove unit element\n                 else\n                     select(gens R', x -> not inSubring x);\n    ourfracs := for g in gensOverR list ( -- if g is already in the subring, this fails!\n       if inSubring g then continue;\n       j := 0;\n       while (g = den'*g; j = j+1; not inSubring g) do ();"
+    }
+   ],
+   "what_happens": "The page says there are no options, despite Denominator and Module; the RingMap overload and option pages are missing. It describes a list of fractions without explaining that the current elements are held expression trees (Divide in the cusp test), and it claims no extra computation is needed although fractions are recovered on demand. The list omits existing ring generators; Module=>true also removes 1.",
+   "why_it_matters": "Users cannot discover denominator selection or correctly interpret the returned expressions as ring elements or a complete module-generating set. The rendered Optional inputs section actually contradicts the no-options sentence.",
+   "confirm_or_fix": "Add pages for (icFractions,RingMap), [icFractions,Denominator], and [icFractions,Module]. Explain denominator location, nonzerodivisor and radical-of-conductor requirements, and possible powers. Say that default output consists of additional algebra generators and show L/value; Module=>true supplies additional module generators to accompany 1. Show an empty list for a normal ring. Do not promise arbitrary finite RingMaps while the implementation assumes a particular presentation/block layout. Replace the unconditional correspondence to all target generators with the precise filtered-generator convention.",
+   "repro": "needsPackage \"IntegralClosure2\"\nR = QQ[x,y]/(y^2-x^3);\nL = icFractions R;\nprint(L/class); -- {Divide}\nprint(L/value);\nprint icFractions(R,Module=>true)",
+   "also_at": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1360,
+     "end_line": 1379
+    }
+   ]
+  },
+  {
+   "id": "D12",
+   "severity": 3,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Document the active exports and remove public names with no implementation",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 31,
+     "end_line": 38,
+     "excerpt": "     \"badPrimes\",\n     \"contractOverZZ\",\n     \"radicalOverZZ\",\n     \"decomposeOverZZ\",\n     \"OverZZ\",\n    -- methods\n     \"integralClosure\",\n     \"icDenominator\","
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 42,
+     "end_line": 49,
+     "excerpt": "     \"makeS2\",\n     \"canonicalIdeal\",\n     \"idealizer\", \n     \"ringFromFractions\",\n     \"findConductorInSubring\",\n     \"fractionsSpecificDenominator\",\n     \"showFraction\",\n     \"showFractions\","
+    }
+   ],
+   "what_happens": "The scanner reports twelve exported names without explicit documentation keys. Rendered pages such as canonicalIdeal are only missing-documentation stubs. findConductorInSubring, fractionsSpecificDenominator, and showFraction are exported symbols with no active callable definition; their old implementations are commented out.",
+   "why_it_matters": "The index advertises APIs that cannot be used, and users must read implementation comments to understand canonicalIdeal and the new ZZ helpers.",
+   "confirm_or_fix": "Prioritize canonicalIdeal, showFractions, badPrimes, contractOverZZ, the OverZZ hook behavior, and icDenominator’s status as a cache key rather than a function. Document domains, return values/null, and small examples. Decide whether decomposeOverZZ/radicalOverZZ are public callbacks or internal hooks. Unexport the three inactive function names unless implementations are restored. Add Denominator documentation through the actual methods that accept it.",
+   "also_at": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1176,
+     "end_line": 1187
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1223,
+     "end_line": 1279
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1281,
+     "end_line": 1286
+    }
+   ]
+  },
+  {
+   "id": "D13",
+   "severity": 3,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Use the ring map in the conductor definition and remove obsolete implementation prose",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2286,
+     "end_line": 2298,
+     "quote_start": 2286,
+     "quote_end": 2293,
+     "excerpt": "    F:RingMap\n      $R \\rightarrow S$, a finite map with $R$ an affine reduced ring\n    R:Ring\n      an affine domain.  In this case, $F : R \\rightarrow S$ is the \n      inclusion map of $R$ into the integral closure $S$\n  Outputs\n    :Ideal\n      of $R$ consisting of all $d \\in R$ such that $dS \\subset F(R)$"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2300,
+     "end_line": 2303,
+     "excerpt": "     about this is that the conductor is the set of universal denominators\n     of {\\tt S} over {\\tt R}, or as the largest ideal of {\\tt R}\n     which is also an ideal in {\\tt S}. An important case is the\n     conductor of the map from a ring to its integral closure."
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2314,
+     "end_line": 2319,
+     "excerpt": "   Text\n     If the map is not {\\tt icFractions(R)}, then @TO pushForward@ is called to compute\n     the conductor.\n  Caveat\n    Currently this function only works if {\\tt F} comes from a\n    integral closure computation, or is homogeneous"
+    }
+   ],
+   "what_happens": "For a general map F:R->S, the definition writes dS rather than F(d)S. The common-ideal interpretation silently identifies R with a subring, which requires injectivity. The page also calls icFractions(R) a map and says pushForward is conditionally called, while the implementation calls pushFwd for every RingMap.",
+   "why_it_matters": "The general-map definition is ambiguous, and the explanation does not match the current computation.",
+   "confirm_or_fix": "Define C={d in R | F(d)S is contained in im F}=ann_R(coker F), with F viewed as an R-module map. Restrict the common-ideal interpretation to injective maps. Replace the obsolete paragraph with a short description of pushFwd or omit the implementation detail. State any remaining supported-map restriction precisely.",
+   "also_at": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 734,
+     "end_line": 741
+    }
+   ]
+  },
+  {
+   "id": "D14",
+   "severity": 3,
+   "certainty": "definite",
+   "kind": "documentation",
+   "title": "Treat the documentation build as a checked artifact and fix package-owned broken links",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1704,
+     "end_line": 1712,
+     "quote_start": 1704,
+     "quote_end": 1711,
+     "excerpt": "     A = QQ[x,y]/(x^3-y^2)\n     R = reesAlgebra(ideal(x*y,y^2), Variable => z)\n     coefficientRing R\n     describe R\n   Example\n     R' = integralClosure(R, R)\n     describe R'\n     icMap R"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2232,
+     "end_line": 2241,
+     "quote_start": 2232,
+     "quote_end": 2239,
+     "excerpt": "  Key\n    icFractions\n    (icFractions, Ring)\n  Headline\n    fractions integral over an affine domain\n  Usage\n    icFractions R\n  Inputs"
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2554,
+     "end_line": 2558,
+     "excerpt": "     \"With this extra bit of information, the user can now compute\n     integral closures of principal ideals in \", TT \"R\", \" via \",\n     TO icPIdeal, \".\",\n     SeeAlso => {\"icPIdeal\", \"integralClosure\", (isNormal, Ring)},\n     Caveat => \"The interface to this algorithm will likely change eventually\""
+    }
+   ],
+   "what_happens": "An actual installPackage documentation build evaluated twenty example groups; nineteen completed and the tower-ring group failed at the first normalization call with the missing icFractions cache error. The build also reported the missing icFractions Denominator option page, ambiguous isNormal/OverZZ references, and missing citation metadata. Several other warnings concern cross-package auto-generated option links, so they should not all be attributed to this file.",
+   "why_it_matters": "The generated reference contains a truncated example and missing/ambiguous navigation even though most executable examples run.",
+   "confirm_or_fix": "Fix the tower implementation and rerun documentation with IgnoreExampleErrors=>false as the acceptance check. Add the package-owned missing nodes and qualify ambiguous links. Supply citation metadata. Keep inherited cross-package warnings separate. Add semantic assertions where examples currently just print results, especially Keep, strategy behavior, and fraction interpretation.",
+   "also_at": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1,
+     "end_line": 24
+    }
+   ]
+  }
+ ],
+ "strengths": [
+  {
+   "title": "Most example groups execute",
+   "note": "Nineteen of twenty completed in a fresh documentation build.",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1497,
+     "end_line": 1551,
+     "excerpt": "beginDocumentation()\n--StartWithOneMinor, \"vasconcelos\",RadicalCodim1,AllCodimensions,SimplifyFractions\n--radical(J, Unmixed)\ndoc ///\n  Key\n    IntegralClosure2\n  Headline\n    routines for integral closure of affine domains and ideals",
+     "excerpt_truncated": true
+    }
+   ]
+  },
+  {
+   "title": "Examples expose several useful workflows",
+   "note": "The overview covers normalization, fractions, ideals, and powers; preserve this breadth while starting with a smaller example.",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 1511,
+     "end_line": 1538,
+     "excerpt": "      The basic use of this package is shown in the following example.\n    Example\n      R = QQ[x,y,z]/(x^3-x^2*z^5-z^2*y^5)\n      S = integralClosure R\n      describe S\n    Text\n      Use @TO icFractions@ to see what fractions have been added.\n    Example",
+     "excerpt_truncated": true
+    }
+   ]
+  },
+  {
+   "title": "The icFracP page explains its descending approximation",
+   "note": "Keep the algorithmic explanation and make the direction contrast with integralClosure explicit.",
+   "evidence": [
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2496,
+     "end_line": 2506,
+     "excerpt": "     In any case, with the non-zero divisor \", TT \"D\", \",\n     the algorithm starts by setting the initial approximation of the integral closure\n     to be the finitely generated \", TT \"R\", \"-module\n     \", TT \"(1/D)R\", \",\n     and in the subsequent loop the code recursively constructs submodules.\n     Eventually two submodules repeat;\n     the repeated module is the integral closure of \", TT \"R\", \".\n     The user may optionally provide \", TT \"Limit => N\", \" to stop the loop",
+     "excerpt_truncated": true
+    },
+    {
+     "file": "IntegralClosure2.m2",
+     "start_line": 2534,
+     "end_line": 2543,
+     "excerpt": "     \"The user may also supply an optional limit on the number of steps\n     in the algorithm.  In this case, the output is a finitely generated \",\n     TT \"R\", \"-module contained in \", TT \"(1/D)R\",\n     \" which contains the integral closure (intersected with \", TT \"(1/D)R\",\n     \".\",\n     EXAMPLE {\n          \"R=ZZ/2[u,v,w,x,y,z]/ideal(u^2*x^3+u*v*y^3+v^2*z^3);\",\n          \"icFracP(R, Limit => 1)\",",
+     "excerpt_truncated": true
+    }
+   ]
+  }
+ ],
+ "boundary_sweep": [
+  {
+   "function": "ringFromFractions",
+   "case": "Algebra generators that do not span the extension as a module",
+   "outcome": "finding",
+   "finding": "D01"
+  },
+  {
+   "function": "testHunekeQuestion",
+   "case": "The non-quasi-homogeneous polynomial on its own page",
+   "outcome": "finding",
+   "finding": "D02"
+  },
+  {
+   "function": "makeS2",
+   "case": "Reduced equidimensional union of axes; null return",
+   "outcome": "finding",
+   "finding": "D07"
+  },
+  {
+   "function": "isNormal",
+   "case": "Zero-dimensional inseparable extension of an imperfect field",
+   "outcome": "finding",
+   "finding": "D04"
+  },
+  {
+   "function": "idealizer",
+   "case": "Copy the documented two-output Usage",
+   "outcome": "finding",
+   "finding": "D06"
+  },
+  {
+   "function": "icFracP",
+   "case": "Copy the Boolean Verbosity recipe",
+   "outcome": "finding",
+   "finding": "D08"
+  },
+  {
+   "function": "icFractions",
+   "case": "Normal polynomial ring",
+   "outcome": "ok",
+   "note": "Returns {}; document the additional-generator convention."
+  },
+  {
+   "function": "icFractions",
+   "case": "Cusp, Module=>true, and expression conversion",
+   "outcome": "finding",
+   "finding": "D11"
+  },
+  {
+   "function": "integralClosure",
+   "case": "Tower-ring documentation example",
+   "outcome": "finding",
+   "finding": "D14"
+  }
+ ],
+ "style_notes": [
+  "Start the overview with QQ[x,y]/(y^2-x^3), explain its normalization QQ[t] with x=t^2,y=t^3, and connect icMap, icFractions, and conductor on that one example. Keep larger examples later.",
+  "Replace the headline-only integralClosure page with a short dispatch guide for Ring, (Ring,Ring), Ideal, and ideal powers; retain automatically generated overload links.",
+  "Use a compact table of option types, defaults, applicable overloads, and effects. Variable accepts String or Symbol; Strategy accepts Symbol or List in integralClosure; Limit defaults to infinity. Put numeric values such as 1 in executable Usage, not the type ZZ.",
+  "Fix StartWithOneminor to StartWithOneMinor (1609,1686), Vasconocelos to Vasconcelos (1880), genericaly to generically (2378), If not give to If not given (2064), and the malformed sentence at 2455. Use consistent S2-ification spelling.",
+  "Convert raw mathematical prose on the Huneke page to proper math markup, define j(f) and m once, and add primary bibliography links for the cited algorithms/theorems after checking the citations. No external theorem-reference verification was performed in this pass.",
+  "Give the short option-symbol pages a meaningful cross-link to the relevant option page and a minimal example where useful; avoid duplicating large computations merely to populate every page."
+ ],
+ "limitations": [
+  "This is a documentation-focused continuation, not a second complete implementation audit. The full implementation, tests, and prior confirmed defects were used as context; no full test-suite rerun was needed because source did not change.",
+  "Read the documentation nodes and their relevant implementation paths; checked the generated text of selected pages. No pixel-level browser or PDF layout audit was performed.",
+  "The mathematical counterexamples are explicit and locally checked. No new general degree/characteristic theorem is asserted; the contradictory normalization threshold needs an algorithm-specific justification. Bibliographic correctness and publication dates were not checked online.",
+  "The documentation build intentionally continued after example errors to reveal the remaining pages. Exit status zero therefore does not mean all examples passed.",
+  "No package code or documentation source was edited. The original general review remains separate; this report adds documentation-specific evidence and proposed changes."
+ ],
+ "next_steps": [
+  "Correct the mathematical hypotheses/recipes in D01-D05, using the concrete counterexamples as regression cases.",
+  "Fix directly copyable Usage and return-contract errors in D06-D08, then reconcile partial results and options in D09-D11 with implementation fixes.",
+  "Complete the active public reference and remove inactive names, then repair conductor prose and package-owned navigation.",
+  "Rebuild docs with example errors fatal, inspect output and links, and finish the introductory example and copyediting improvements."
+ ],
+ "severity_counts": {
+  "critical": 0,
+  "major": 10,
+  "moderate": 4,
+  "minor": 0
+ }
+}
